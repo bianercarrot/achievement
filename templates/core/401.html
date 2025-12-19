@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block title %}401 未认证{% endblock %}
+{% block content %}
+<h1>401 未认证</h1>
+<p>未检测到有效的 JWT。请在请求头中提供 <code>Authorization: Bearer &lt;JWT&gt;</code>。</p>
+<p><a href="/ui/check">返回状态检查</a></p>
+{% endblock %}

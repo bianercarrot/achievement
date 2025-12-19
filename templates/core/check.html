@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}SSO 状态检查{% endblock %}
+{% block content %}
+<h1>SSO 资源服务器</h1>
+<p class="muted">此页面用于检查当前 JWT 认证状态。</p>
+
+<p>认证状态： {% if is_authenticated %}<span class="tag">已认证</span>{% else %}<span class="tag" style="background:#dc3545;">未认证</span>{% endif %}</p>
+<p>用户名： {{ username|default:'-' }}</p>
+<p>角色： {{ role|default:'-' }}</p>
+{% if jwt_error %}
+<p style="color:#dc3545;">错误：{{ jwt_error }}</p>
+{% endif %}
+
+<h3>可访问接口</h3>
+<ul>
+    {% if accessible %}
+        {% for item in accessible %}<li><code>{{ item }}</code></li>{% endfor %}
+    {% else %}
+        <li>无（请提供有效的 Authorization: Bearer &lt;JWT&gt; 请求头）</li>
+    {% endif %}
+</ul>
+
+<p class="muted">需要 admin 角色才可访问 <code>/api/admin</code>。</p>
+{% endblock %}

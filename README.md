@@ -1,47 +1,90 @@
-# 学生成绩管理系统
-## 项目说明
-某班有最多不超过`30人`（具体人数由键盘输入）参加期末考试，最多不超过`6门`（具体门数由键盘输入）。使用结构体数组编程成实现如下菜单驱动的学生成绩管理系统。<br>
-* 从文件读取每个学生个人信息和成绩信息（`scores.txt`、`scores2.txt`为示例文件），可以由键盘输入文件名。读入成功提示读入学生记录的个数，不成功提示相应出错信息。
-* 手动录入每个学生的学号（8位数字）、姓名和各科考试成绩。不考虑重名情况下的处理，学生的学号是唯一的。
-* 计算每门课程的总分和平均分。
-* 按每个学生的总分由高到低排出名次表。
-* 按学号由小到大排出成绩表。 
-* 按姓名查询学生排名及其考试成绩。
-* 按`优秀（100-90）`、`良好（89-80）`、`中等（79-70）`、`及格（69-60）`、`不及格（59-0）`5个类别，对每门课程分别统计每个类别的人数以及所占的百分比,并将计算结果输出到屏幕。
-* 输出每个学生的学号、姓名、各科考试成绩、总分和平均分。
-<br>
+# SSO 资源服务器 (Resource Server)
 
-程序运行后先显示如下菜单，并提示用户输入选项（菜单循环显示，直到选择 `0.退出系统` 整个程序退出）：<br>
-<br>
+使用 Django 4.x + SQLite 实现的简易资源服务器示例，负责校验上游 SSO 颁发的 HS256 JWT 并提供受保护接口和页面。项目仅验证 Token，不包含登录功能。
 
-> 1.读取文件数据<br>
-> 2.手动录入<br>
-> 3.计算每门课程的总分和平均分<br>
-> 4.按学生总分由高到低排出名次表<br>
-> 5.按学号由小到大排出成绩表<br>
-> 6.按姓名查询学生排名及其考试成绩<br>
-> 7.统计<br>
-> 8.输出<br>
-> 9.写入文件<br>
-> 0.退出系统<br>
-> 请选择并输入对应的菜单项:<br>
-<br>
+## 快速开始
 
-然后根据用户输入的选项进行相应的操作。<br>
-<br>
+1. 安装依赖（需要可以访问 Python 包源）：
+   ```bash
+   pip install -r requirements.txt
+   ```
+   如果当前环境无法联网，请在可联网环境安装后将依赖复制到本地再运行。
 
-## 系统设计
-* 主函数流程图
-<br>
+2. 进行数据库迁移（仅使用默认 SQLite）：
+   ```bash
+   python manage.py migrate
+   ```
 
-![main](https://github.com/EugeneJie/achievement/blob/master/img/main.PNG "主函数流程图")
-<br>
+3. 启动开发服务器：
+   ```bash
+   python manage.py runserver 0.0.0.0:8000
+   ```
 
-* 各子函数流程图
-<br>
+## 配置说明
 
-![sub](https://github.com/EugeneJie/achievement/blob/master/img/sub.PNG "各子函数流程图")
-<br>
+- 在 `sso_resource/settings.py` 中配置 JWT 秘钥：
+  ```python
+  SSO_JWT_SECRET = 'change-this-secret-in-production'
+  ```
+  将其替换为与 SSO 服务器一致的 HS256 秘钥。
+- 其他 Django 配置保持默认，可根据需要调整 `ALLOWED_HOSTS`、`DEBUG` 等。
 
-## 界面展示
-![interface](https://github.com/EugeneJie/achievement/blob/master/img/interface.PNG "界面展示")
+## 功能与路由
+
+- `GET /api/profile`：需要任意已认证用户，返回当前用户名、角色及全部 claims（JSON）。
+- `GET /api/admin`：仅 `role=admin` 用户可访问，返回示例管理员数据（JSON）。
+- `GET /ui/check`：状态检查页面，展示认证状态、用户名、角色、可访问接口。
+- `GET /ui/401`：未认证提示页面。
+- `GET /ui/403`：权限不足提示页面。
+
+### JWT 要求
+
+- Header：`Authorization: Bearer <JWT>`
+- 算法：HS256
+- 必需 payload：
+  - `sub`：用户名
+  - `role`：`user` 或 `admin`
+  - `exp`：过期时间戳
+
+## 测试示例
+
+假设 `SSO_JWT_SECRET` 为 `change-this-secret-in-production`，可用 PyJWT 生成 token：
+```python
+import jwt, time
+secret = 'change-this-secret-in-production'
+payload = {"sub": "alice", "role": "admin", "exp": int(time.time()) + 3600}
+token = jwt.encode(payload, secret, algorithm="HS256")
+print(token)
+```
+
+使用 curl 访问接口：
+```bash
+# 替换 <TOKEN>
+curl -H "Authorization: Bearer <TOKEN>" http://localhost:8000/api/profile
+curl -H "Authorization: Bearer <TOKEN>" http://localhost:8000/api/admin
+```
+
+访问状态页：
+```
+http://localhost:8000/ui/check
+```
+
+## 目录结构
+
+```
+manage.py
+sso_resource/
+  core/
+    auth.py
+    middleware.py
+    urls.py
+    views.py
+  settings.py
+  urls.py
+templates/
+  base.html
+  core/
+    401.html
+    403.html
+    check.html
+```
