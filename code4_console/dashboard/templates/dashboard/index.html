@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code-4 联调控制台</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-M9vDOMkMt2rt7NmBGG99nmCaTKty+O+kO5OVwOB1p5MNDoAuCEi0aKBslZx2drXr/7e0pS43Y0ZPpO4sNA0Yg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="stylesheet" href="/static/dashboard/css/dashboard.css">
+</head>
+<body>
+    <header class="hero">
+        <div class="hero-text">
+            <p class="eyebrow">Code-4</p>
+            <h1>统一 UI · 联调控制台 · 产品化展示</h1>
+            <p class="subtitle">一站式查看 SSO 各端状态、管理 token、调试 API、快速跳转</p>
+            <div class="hero-actions">
+                <a class="btn primary" href="#health">查看联调概览</a>
+                <a class="btn ghost" href="#api-playground">开始调试 API</a>
+            </div>
+        </div>
+        <div class="hero-cards">
+            <div class="glass-card">
+                <div class="label">默认运行端口</div>
+                <div class="value">{{ default_port }}</div>
+                <p class="muted">独立启动，不影响 Code-1/2/3。</p>
+            </div>
+            <div class="glass-card">
+                <div class="label">服务配置</div>
+                <div class="value">IDP / CLIENT / RESOURCE</div>
+                <p class="muted">支持环境变量覆盖。</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="grid">
+        <section id="health" class="card">
+            <div class="section-header">
+                <div>
+                    <p class="eyebrow">A. 三端状态</p>
+                    <h2>统一入口 Dashboard</h2>
+                    <p class="muted">轮询/按钮检测 idp(9000) / client(9001) / resource(9002)，一目了然。</p>
+                </div>
+                <div class="section-actions">
+                    <button class="btn ghost" id="refresh-health"><i class="fa-solid fa-rotate"></i> 立即刷新</button>
+                    <label class="switch">自动轮询
+                        <input type="checkbox" id="auto-poll" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="health-grid" id="health-grid"></div>
+            <div class="session-card" id="session-panel">
+                <div>
+                    <p class="eyebrow">会话状态</p>
+                    <h3 id="session-status">未载入</h3>
+                    <p class="muted">展示当前 token、用户、角色、过期倒计时。</p>
+                </div>
+                <div class="session-actions">
+                    <button class="btn" id="copy-token"><i class="fa-regular fa-copy"></i> 复制 token</button>
+                    <button class="btn ghost" id="clear-token"><i class="fa-regular fa-trash-can"></i> 清空 token</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="token" class="card">
+            <div class="section-header">
+                <div>
+                    <p class="eyebrow">B. Token 管理与可视化</p>
+                    <h2>JWT 解析 / 倒计时 / 可复制</h2>
+                    <p class="muted">粘贴或自动读取 token，实时解析 exp、user、role。</p>
+                </div>
+                <div class="section-actions">
+                    <button class="btn ghost" id="decode-token"><i class="fa-solid fa-circle-info"></i> 解析</button>
+                </div>
+            </div>
+            <div class="token-input">
+                <label for="token-field">当前 Token</label>
+                <textarea id="token-field" placeholder="粘贴 JWT..." rows="4"></textarea>
+            </div>
+            <div class="token-columns">
+                <div class="pill-card">
+                    <div class="label">过期倒计时</div>
+                    <div class="value" id="countdown">--</div>
+                    <p class="muted" id="expiry-text">尚未解析</p>
+                </div>
+                <div class="pill-card">
+                    <div class="label">用户</div>
+                    <div class="value" id="user-value">--</div>
+                    <p class="muted" id="role-value">角色 --</p>
+                </div>
+                <div class="pill-card">
+                    <div class="label">签发信息</div>
+                    <div class="value" id="issued-at">--</div>
+                    <p class="muted" id="issuer">iss --</p>
+                </div>
+            </div>
+            <div class="jwt-grid">
+                <div class="panel">
+                    <div class="panel-title">Header</div>
+                    <pre id="jwt-header">{ }</pre>
+                </div>
+                <div class="panel">
+                    <div class="panel-title">Payload</div>
+                    <pre id="jwt-payload">{ }</pre>
+                </div>
+            </div>
+        </section>
+
+        <section id="api-playground" class="card">
+            <div class="section-header">
+                <div>
+                    <p class="eyebrow">C. API 调试台</p>
+                    <h2>带 Authorization 自动调试</h2>
+                    <p class="muted">快速调用 /api/profile、/api/admin 等接口，查看 status、headers、JSON。</p>
+                </div>
+                <div class="section-actions">
+                    <button class="btn ghost" id="send-request"><i class="fa-solid fa-paper-plane"></i> 发送请求</button>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div>
+                    <label for="api-select">选择或输入 API</label>
+                    <select id="api-select">
+                        <option value="http://localhost:9002/api/profile">resource: /api/profile</option>
+                        <option value="http://localhost:9002/api/admin">resource: /api/admin</option>
+                        <option value="http://localhost:9001/resource/profile/">client: /resource/profile</option>
+                        <option value="http://localhost:9001/resource/admin/">client: /resource/admin</option>
+                        <option value="">自定义输入...</option>
+                    </select>
+                    <input id="api-url" type="text" placeholder="或直接输入完整 URL" />
+                </div>
+                <div>
+                    <label for="http-method">方法</label>
+                    <select id="http-method">
+                        <option>GET</option>
+                        <option>POST</option>
+                    </select>
+                </div>
+            </div>
+            <div class="token-input">
+                <label for="request-body">请求体（JSON）</label>
+                <textarea id="request-body" rows="3" placeholder="{\n  \"demo\": true\n}"></textarea>
+            </div>
+            <div class="result-grid">
+                <div class="panel">
+                    <div class="panel-title">响应状态</div>
+                    <div id="response-status" class="status-chip">--</div>
+                    <div class="panel-title">Headers</div>
+                    <pre id="response-headers">{ }</pre>
+                </div>
+                <div class="panel">
+                    <div class="panel-title">响应 Body</div>
+                    <pre id="response-body">等待请求...</pre>
+                </div>
+            </div>
+            <div class="alert" id="error-box" hidden></div>
+        </section>
+
+        <section id="links" class="card">
+            <div class="section-header">
+                <div>
+                    <p class="eyebrow">D. 联动跳转</p>
+                    <h2>一键前往各端 UI</h2>
+                    <p class="muted">不侵入业务逻辑，仅提供跳转快捷方式。</p>
+                </div>
+            </div>
+            <div class="link-grid" id="link-grid"></div>
+        </section>
+    </main>
+
+    <script id="service-data" type="application/json">{{ services|safe }}</script>
+    <script src="/static/dashboard/js/dashboard.js"></script>
+</body>
+</html>
