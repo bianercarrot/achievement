@@ -65,6 +65,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 JWT_SECRET = 'demo-shared-secret'
 JWT_ALGORITHM = 'HS256'
 
-IDP_LOGIN_URL = 'http://localhost:8000/login/'
-CLIENT_CALLBACK_URL = 'http://localhost:8001/callback/'
-RESOURCE_BASE_URL = 'http://localhost:8002'
+IDP_LOGIN_URL = 'http://127.0.0.1:9000/login/'
+CLIENT_CALLBACK_URL = 'http://127.0.0.1:9001/callback/'
+RESOURCE_BASE_URL = 'http://127.0.0.1:9002'
+
