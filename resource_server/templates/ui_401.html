@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="alert alert-danger">401 未登录：请在请求头中带上 Bearer token 再访问。</div>
+<a class="btn btn-primary" href="/ui/check">回到校验页</a>
+{% endblock %}

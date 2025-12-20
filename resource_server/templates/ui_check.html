@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row">
+    <div class="col-md-10">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h4 class="card-title">Token 校验结果</h4>
+                {% if error %}
+                    <div class="alert alert-danger">{{ error }}</div>
+                    <a class="btn btn-outline-danger" href="/ui/401">去 401 页面</a>
+                {% else %}
+                    <div class="alert alert-success">当前 token 有效！</div>
+                    <ul>
+                        <li>用户名：{{ payload.sub }}</li>
+                        <li>角色：{{ payload.role }}</li>
+                        <li>过期时间：{{ payload.exp }}</li>
+                    </ul>
+                    {% if payload.role != 'admin' %}
+                        <a class="btn btn-warning" href="/ui/403">尝试访问受限页面</a>
+                    {% endif %}
+                {% endif %}
+                <p class="text-muted mt-3">需要在请求头中携带 <code>Authorization: Bearer &lt;token&gt;</code> 访问此页面。</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
