@@ -1,47 +1,66 @@
-# 学生成绩管理系统
-## 项目说明
-某班有最多不超过`30人`（具体人数由键盘输入）参加期末考试，最多不超过`6门`（具体门数由键盘输入）。使用结构体数组编程成实现如下菜单驱动的学生成绩管理系统。<br>
-* 从文件读取每个学生个人信息和成绩信息（`scores.txt`、`scores2.txt`为示例文件），可以由键盘输入文件名。读入成功提示读入学生记录的个数，不成功提示相应出错信息。
-* 手动录入每个学生的学号（8位数字）、姓名和各科考试成绩。不考虑重名情况下的处理，学生的学号是唯一的。
-* 计算每门课程的总分和平均分。
-* 按每个学生的总分由高到低排出名次表。
-* 按学号由小到大排出成绩表。 
-* 按姓名查询学生排名及其考试成绩。
-* 按`优秀（100-90）`、`良好（89-80）`、`中等（79-70）`、`及格（69-60）`、`不及格（59-0）`5个类别，对每门课程分别统计每个类别的人数以及所占的百分比,并将计算结果输出到屏幕。
-* 输出每个学生的学号、姓名、各科考试成绩、总分和平均分。
-<br>
+# 简化版 Django SSO 教学示例
 
-程序运行后先显示如下菜单，并提示用户输入选项（菜单循环显示，直到选择 `0.退出系统` 整个程序退出）：<br>
-<br>
+本仓库包含 3 个独立的 Django 4.x 项目，演示“认证中心 - 客户端 - 资源服务器”基于 JWT 的单点登录流程，适合课程作业或课堂展示。
 
-> 1.读取文件数据<br>
-> 2.手动录入<br>
-> 3.计算每门课程的总分和平均分<br>
-> 4.按学生总分由高到低排出名次表<br>
-> 5.按学号由小到大排出成绩表<br>
-> 6.按姓名查询学生排名及其考试成绩<br>
-> 7.统计<br>
-> 8.输出<br>
-> 9.写入文件<br>
-> 0.退出系统<br>
-> 请选择并输入对应的菜单项:<br>
-<br>
+## 项目结构
+- `idp_server/`：认证中心（Identity Provider），负责用户名密码登录与 JWT 颁发。
+- `client_app/`：业务门户，负责跳转到认证中心、接收 token、向资源服务器带 Token 请求资源。
+- `resource_server/`：资源服务器，负责从 `Authorization: Bearer <JWT>` 读取并校验权限。
+- `requirements.txt`：Django、PyJWT、requests 依赖。
 
-然后根据用户输入的选项进行相应的操作。<br>
-<br>
+三个项目默认使用同一个对称密钥 `demo-shared-secret`（定义在各自 `settings.py`），便于演示。
 
-## 系统设计
-* 主函数流程图
-<br>
+## 快速启动
+1. 安装依赖
+   ```bash
+   pip install -r requirements.txt
+   ```
+2. 分别初始化数据库（3 个项目都需要）
+   ```bash
+   python idp_server/manage.py migrate
+   python client_app/manage.py migrate
+   python resource_server/manage.py migrate
+   ```
+3. 启动三个服务（建议开 3 个终端窗口）：
+   ```bash
+   python idp_server/manage.py runserver 8000
+   python client_app/manage.py runserver 8001
+   python resource_server/manage.py runserver 8002
+   ```
 
-![main](https://github.com/EugeneJie/achievement/blob/master/img/main.PNG "主函数流程图")
-<br>
+## 访问顺序
+1. 打开客户端首页：http://localhost:8001/
+2. 点击“去认证中心登录”跳转到 IdP：http://localhost:8000/login/
+3. 使用演示账号登录：
+   - 普通用户：`alice/password123` 或 `bob/password123`
+   - 管理员：`admin/adminpass`
+4. 登录成功后 IdP 颁发 JWT 并重定向回客户端的 `/callback/`；客户端保存 token 并在主页展示用户信息。
+5. 在客户端点击按钮访问资源服务器：
+   - `/api/profile`：登录即可访问
+   - `/api/admin`：仅 `admin` 角色
+   - `/ui/check`：资源服务器提供的页面，用于查看当前请求携带的 token 是否有效。
 
-* 各子函数流程图
-<br>
+## SSO 思路简述
+- **统一登录**：客户端把用户导向 IdP 登录页，IdP 负责验证用户名密码并生成 JWT。
+- **凭证传递**：IdP 登录成功后把 JWT 通过重定向参数 `token` 传给客户端回调地址，客户端将其保存到 session。
+- **资源访问**：客户端访问资源服务器时在请求头添加 `Authorization: Bearer <JWT>`，资源服务器用共享密钥验证签名、签发时间与过期时间，根据 `role` 做鉴权。
+- **退出**：客户端清理本地 session；IdP 提供 `/logout/` 清理其会话。
 
-![sub](https://github.com/EugeneJie/achievement/blob/master/img/sub.PNG "各子函数流程图")
-<br>
+## 主要文件一览
+- IdP：`idp_server/core/views.py` 登录、颁发、登出；`idp_server/templates/` 登录和 token 展示页面。
+- Client：`client_app/core/views.py` 处理回调、保存 token、转发请求；`client_app/templates/` 客户端 UI。
+- Resource：`resource_server/core/auth.py` JWT 校验装饰器；`resource_server/core/views.py` API 与 UI；`resource_server/templates/` 展示 token 校验结果和 401/403 页面。
 
-## 界面展示
-![interface](https://github.com/EugeneJie/achievement/blob/master/img/interface.PNG "界面展示")
+## 教学提示
+- 逻辑清晰但未实现完整 OAuth2/OIDC，仅用于理解“单点登录 + JWT”的基本流程。
+- 所有密钥、用户列表均写在配置中，实际项目需改为安全存储并使用 HTTPS。
+
+## 快速测试 JWT（curl 示例）
+1. 先在 IdP 登录拿到 token（浏览器访问 http://localhost:8000/login/ 登录后复制 token）。
+2. 调用资源服务器：
+   ```bash
+   TOKEN="<复制的token>"
+   curl -i -H "Authorization: Bearer $TOKEN" http://localhost:8002/api/profile
+   curl -i -H "Authorization: Bearer $TOKEN" http://localhost:8002/api/admin
+   ```
+   若使用普通用户 token 访问 `/api/admin` 会返回 403，管理员 token 才能通过。

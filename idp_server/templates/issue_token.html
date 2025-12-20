@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h4 class="card-title">Token 颁发完成</h4>
+                <p class="mb-1">当前用户：<strong>{{ username }}</strong>（角色：{{ role }}）</p>
+                <p class="text-muted small">Token 过期时间：默认 {{ exp_minutes|default:'45' }} 分钟</p>
+                <div class="mb-3">
+                    <label class="form-label">JWT</label>
+                    <textarea class="form-control" rows="5" readonly>{{ token }}</textarea>
+                </div>
+                {% if next %}
+                    <a href="{{ next }}?token={{ token }}" class="btn btn-success">携带 token 返回客户端</a>
+                {% else %}
+                    <a class="btn btn-success" href="/login/">返回登录页</a>
+                {% endif %}
+                <a class="btn btn-outline-secondary ms-2" href="/logout/">退出登录</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

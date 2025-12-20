@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <h4 class="card-title">客户端首页</h4>
+                {% if error %}
+                    <div class="alert alert-warning">{{ error }}</div>
+                {% endif %}
+                {% if payload %}
+                    <p>已登录，欢迎 <strong>{{ payload.sub }}</strong> （角色：{{ payload.role }}）</p>
+                    <p class="text-muted">Token: <code>{{ token }}</code></p>
+                    <a class="btn btn-outline-primary" href="/resource/profile/">访问 /api/profile</a>
+                    <a class="btn btn-outline-secondary ms-2" href="/resource/admin/">访问 /api/admin</a>
+                    <a class="btn btn-outline-success ms-2" href="/resource/check/">查看资源服务器 UI</a>
+                    <a class="btn btn-danger float-end" href="/logout/">退出登录</a>
+                {% else %}
+                    <p>当前未登录。</p>
+                    <a class="btn btn-primary" href="{{ idp_login_url }}">去认证中心登录</a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <h5>流程说明</h5>
+                <ol>
+                    <li>点击“去认证中心登录”跳转到 IdP。</li>
+                    <li>登录成功后 IdP 颁发 JWT 并重定向回 <code>{{ request.build_absolute_uri }}</code>。</li>
+                    <li>客户端把 JWT 保存在 session 中，用它访问资源服务器。</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
